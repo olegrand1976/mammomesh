@@ -235,3 +235,14 @@ Les pages de l'interface et les documents du dépôt viennent des mêmes donnée
 - TypeScript reste en 6.0 : la version 7 (réécrite en Go) n'est pas encore prise en charge par vue-tsc, qui sert au contrôle des types.
 - Les modules `golang.org/x/*`, `go.uber.org/atomic` et `go.yaml.in/yaml/v3` sont pris sur leurs dépôts GitHub officiels (directives `replace`) : même code, compilable là où ces domaines sont filtrés.
 - MinIO est remplacé par SeaweedFS (édition communautaire de MinIO archivée en 2026).
+
+## Repli sans GitHub Actions
+
+Décision d'Olivier du 30/11/2026 : GitHub Actions ne sert plus qu'en dernier recours. La CI passe par la chaîne locale
+(Z620, dellstation en repli), qui appelle `scripts/direct/ci.sh [<sha>] [--statut]` : mêmes jobs que
+`.github/workflows/ci.yml` (backend, web, engine, e2e, images) sur une copie propre du commit, statut de commit
+`direct-ci`. Node 24 est téléchargé (dernière 24.x officielle, somme vérifiée) dans `~/.cache/ci-direct` s'il manque ;
+Python 3.12 via uv ; Postgres et Redis jetables sur `PG_PORT` (55432) et `REDIS_PORT` (56379).
+`scripts/direct/coherence_test.sh` (lancé en premier) échoue si le workflow change une commande rejouée ou ajoute un
+job : mettre le repli à jour dans la même PR. Pas de déploiement automatique dans ce dépôt (`scripts/deployer.sh`
+reste manuel). Journaux : `${DIRECT_LOG_DIR:-/tmp/ci-direct}/<sha court>/`.

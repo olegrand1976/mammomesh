@@ -119,7 +119,9 @@ job() { # nom commande… (lancée dans la copie propre, journal à part)
   local nom="$1"; shift
   local t0; t0=$(date +%s)
   etape "${nom} (journal : ${LOG_DIR}/${nom}.log)"
-  if ! (cd "$SRC" && "$@") >"${LOG_DIR}/${nom}.log" 2>&1; then
+  # Sous-shell en arrière-plan puis wait : dans un « if », set -e serait ignoré et une étape en échec passerait.
+  (cd "$SRC" && "$@") >"${LOG_DIR}/${nom}.log" 2>&1 &
+  if ! wait "$!"; then
     tail -40 "${LOG_DIR}/${nom}.log"
     echo "== ${nom} : ÉCHEC"
     statut failure "${nom} en échec"

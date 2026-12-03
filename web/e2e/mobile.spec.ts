@@ -9,12 +9,14 @@ test('suivi lisible sur téléphone @mobile', async ({ page }) => {
   expect(await debordement()).toBeLessThanOrEqual(0)
   // Barre compacte en haut ; le menu reste fermé tant qu'on ne l'ouvre pas.
   expect((await page.locator('header.barre-mobile').boundingBox())!.height).toBeLessThan(60)
-  await expect(page.getByRole('link', { name: 'Campagnes', exact: true })).toBeHidden()
+  // Lien du menu latéral (#barre-laterale) : l'accueil connecté a aussi ses propres liens « Campagnes ».
+  const lienMenu = page.locator('#barre-laterale').getByRole('link', { name: 'Campagnes', exact: true })
+  await expect(lienMenu).toBeHidden()
   await page.getByRole('button', { name: 'Menu' }).click()
-  await page.getByRole('link', { name: 'Campagnes', exact: true }).click()
+  await lienMenu.click()
   await expect(page).toHaveURL(/\/suivi\/campagnes$/)
   await expect(page.getByRole('button', { name: 'Fermer le menu' })).toBeHidden()   // fermé après la navigation
   await page.getByRole('link', { name: 'Essai e2e', exact: true }).click()
-  await expect(page.locator('canvas').first()).toBeVisible()
+  await expect(page.locator('canvas:not(details.guide canvas)').first()).toBeVisible()   // hors courbes d'exemple du guide replié
   expect(await debordement()).toBeLessThanOrEqual(0)
 })

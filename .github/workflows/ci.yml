@@ -1,9 +1,9 @@
 name: CI
 
+# Dernier recours seulement (décision d'Olivier, 30/11/2026) : la CI et les déploiements passent par la chaîne
+# locale (scripts/direct, Z620 puis dellstation). Ce workflow ne se lance plus qu'à la main (workflow_dispatch).
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read

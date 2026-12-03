@@ -79,7 +79,8 @@ test('campagne lancée depuis l\'interface et suivie en direct', async ({ page }
   await expect(page.getByText(/^[1-9]\d* \/ 12$/)).toBeVisible({ timeout: 20_000 })
   await expect(page.locator('.badge.terminee')).toBeVisible({ timeout: 40_000 })
   await expect(page.getByText('12 / 12')).toBeVisible()
-  await expect(page.locator('canvas')).toHaveCount(2)
+  // Les deux graphiques de la campagne (progrès, front) ; le guide replié contient aussi des courbes d'exemple.
+  await expect(page.locator('canvas:not(details.guide canvas)')).toHaveCount(2)
   await expect(page.getByRole('heading', { name: 'Journal' })).toBeVisible()
   const journal = page.locator('ol.journal li')
   await expect(journal.locator('xpath=.').and(page.locator('.generation_terminee'))).toHaveCount(12)
@@ -98,7 +99,8 @@ test('campagne lancée depuis l\'interface et suivie en direct', async ({ page }
   await page.getByText(/^Liste des individus du front/).click()
   await page.getByRole('button', { name: 'Fiche', exact: true }).last().click()
   await expect(page.getByRole('heading', { name: /^Fiche / })).toBeInViewport()
-  await expect(page.getByRole('rowheader', { name: 'Sensibilité (E-val)' })).toBeVisible()
+  // « E-val » est un sigle avec infobulle (<Sigle>) : Chromium ajoute une espace avant la parenthèse dans le nom accessible.
+  await expect(page.getByRole('rowheader', { name: /^Sensibilité \(E-val ?\)$/ })).toBeVisible()
 
   await page.getByRole('link', { name: 'Campagnes' }).first().click()
   await expect(page.getByRole('row', { name: /Essai e2e/ })).toContainText('Terminée')
@@ -150,6 +152,8 @@ test('configuration par défaut lancée sans rien modifier, puis arrêtée', asy
 
 test('repartir d\'une campagne terminée, depuis le front de sa génération finale', async ({ page }) => {
   await connexion(page, ADMIN.nouveau)
+  // L'accueil connecté ne liste plus les campagnes : passer par le menu Campagnes.
+  await page.getByRole('complementary', { name: 'Navigation du suivi' }).getByRole('link', { name: 'Campagnes', exact: true }).click()
   await page.getByRole('link', { name: 'Essai e2e', exact: true }).click()
   await page.getByRole('link', { name: 'Repartir de cette campagne' }).click()
   await expect(page.getByRole('heading', { name: 'Repartir de « Essai e2e »' })).toBeVisible()
@@ -179,7 +183,8 @@ test('images : import pseudonymisé, visionneuse, test simulé d\'un individu, s
   await connexion(page, ADMIN.nouveau)
   const exemple = await page.request.get('/api/images/exemple.dcm?vue=CC&cote=R')
   expect(exemple.headers()['content-disposition']).toContain('exemple-synthetique-R-CC')
-  await page.getByRole('link', { name: 'Images', exact: true }).click()
+  // L'accueil connecté a aussi ses liens « Images » : celui du menu latéral.
+  await page.getByRole('complementary', { name: 'Navigation du suivi' }).getByRole('link', { name: 'Images', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Images', exact: true })).toBeVisible()
   await page.getByLabel('Libellé (facultatif)').fill('Essai CC droite')
   await page.locator('input[type=file]').setInputFiles({ name: 'MARTIN_Jeanne_1965.dcm', mimeType: 'application/dicom', buffer: await exemple.body() })
@@ -197,7 +202,7 @@ test('images : import pseudonymisé, visionneuse, test simulé d\'un individu, s
   await expect(page.getByLabel('Génération', { exact: true }).locator('option:checked')).toContainText('(finale)')
   await page.getByRole('button', { name: /Tester sur cette image/ }).click()
   await expect(page.getByRole('note').filter({ hasText: 'Simulation' })).toBeVisible()
-  await expect(page.locator('.resultat')).toContainText(/score \d,\d\d/)
+  await expect(page.locator('.resultat')).toContainText(/score de suspicion \d,\d\d/)
   await expect(page.getByText(/1 test\(s\)/)).toBeVisible()
   await page.getByText(/^Tests précédents sur cette image/).click()
   await expect(page.locator('.historique li')).toHaveCount(1)
@@ -209,7 +214,7 @@ test('images : import pseudonymisé, visionneuse, test simulé d\'un individu, s
 
 test('documentation : fonctionnement, modèle mathématique, guides, lexique', async ({ page }) => {
   await connexion(page, ADMIN.nouveau)
-  await page.getByRole('link', { name: 'Documentation', exact: true }).click()
+  await page.getByRole('complementary', { name: 'Navigation du suivi' }).getByRole('link', { name: 'Documentation', exact: true }).click()   // l'accueil a aussi ce lien
   await expect(page.getByRole('heading', { name: 'Documentation', exact: true })).toBeVisible()
   await page.getByRole('link', { name: /Modèle mathématique/ }).click()
   await expect(page.getByRole('heading', { name: 'Modèle mathématique', level: 1 })).toBeVisible()
@@ -221,12 +226,15 @@ test('documentation : fonctionnement, modèle mathématique, guides, lexique', a
     await page.getByRole('link', { name: new RegExp(lien) }).click()
     await expect(page.getByText(titre).first()).toBeVisible()
   }
-  await page.getByRole('link', { name: 'Entraînements', exact: true }).click()
+  await page.getByRole('complementary', { name: 'Navigation du suivi' }).getByRole('link', { name: 'Entraînements', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Entraînements du CNN' })).toBeVisible()
   await expect(page.getByRole('link', { name: /En cours/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /Finalisés/ })).toBeVisible()
-  await page.getByText('Qu\'est-ce qu\'un CNN').click()
-  await expect(page.getByText(/réseau de neurones convolutif/)).toBeVisible()
+  // Explication du CNN : guide repliable de la page (remplace « Qu'est-ce qu'un CNN » depuis bdd6dfc).
+  const guide = page.locator('details.guide')
+  await guide.getByText(/^Comprendre cette page : le CNN/).click()
+  // Le paragraphe lui-même (l'infobulle cachée du sigle CNN contient aussi « réseau de neurones convolutif »).
+  await expect(guide.locator('p').filter({ hasText: /\(réseau de neurones convolutif\) est un modèle/ })).toBeVisible()
   await page.goto('/suivi/fonctionnement') // ancienne adresse
   await expect(page).toHaveURL(/\/suivi\/documentation\/fonctionnement$/)
 })

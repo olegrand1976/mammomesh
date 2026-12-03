@@ -9,7 +9,6 @@ from datetime import datetime
 from pathlib import Path
 
 from . import cmmd
-from .pretraitement import PlaceInsuffisante, nom_cache, pretraiter
 from .suivi import Suivi
 
 DEPOT = Path(__file__).resolve().parents[3]
@@ -68,6 +67,10 @@ def analyseur() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Import ici et non en tête : numpy et Pillow (extra « cnn ») ne sont nécessaires qu'au lancement ; le veilleur
+    # (auto.py) importe ce module pour analyseur() et les réglages, et doit tourner sans eux.
+    from .pretraitement import PlaceInsuffisante, nom_cache, pretraiter
+
     a = analyseur().parse_args(argv)
     if a.reprendre:
         try:

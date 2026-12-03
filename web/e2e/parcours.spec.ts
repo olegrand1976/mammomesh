@@ -79,7 +79,8 @@ test('campagne lancée depuis l\'interface et suivie en direct', async ({ page }
   await expect(page.getByText(/^[1-9]\d* \/ 12$/)).toBeVisible({ timeout: 20_000 })
   await expect(page.locator('.badge.terminee')).toBeVisible({ timeout: 40_000 })
   await expect(page.getByText('12 / 12')).toBeVisible()
-  await expect(page.locator('canvas')).toHaveCount(2)
+  // Les deux graphiques de la campagne (progrès, front) ; le guide replié contient aussi des courbes d'exemple.
+  await expect(page.locator('canvas:not(details.guide canvas)')).toHaveCount(2)
   await expect(page.getByRole('heading', { name: 'Journal' })).toBeVisible()
   const journal = page.locator('ol.journal li')
   await expect(journal.locator('xpath=.').and(page.locator('.generation_terminee'))).toHaveCount(12)

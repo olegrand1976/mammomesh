@@ -15,6 +15,6 @@ test('suivi lisible sur téléphone @mobile', async ({ page }) => {
   await expect(page).toHaveURL(/\/suivi\/campagnes$/)
   await expect(page.getByRole('button', { name: 'Fermer le menu' })).toBeHidden()   // fermé après la navigation
   await page.getByRole('link', { name: 'Essai e2e', exact: true }).click()
-  await expect(page.locator('canvas').first()).toBeVisible()
+  await expect(page.locator('canvas:not(details.guide canvas)').first()).toBeVisible()   // hors courbes d'exemple du guide replié
   expect(await debordement()).toBeLessThanOrEqual(0)
 })
